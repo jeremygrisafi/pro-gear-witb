@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  imageUrl    String?
+  nationality String?
+  bio         String?
+  lastUpdated DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  bagSlots    BagSlot[]
+  sources     Source[]
+  updates     Update[]
+
+  @@map("players")
+}
+
+model GearItem {
+  id       String   @id @default(cuid())
+  brand    String
+  model    String
+  category String // driver/fairway/hybrid/iron/wedge/putter/ball/shoes/glove/apparel/accessory
+  specs    Json     // JSON object for specifications
+  notes    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  bagSlots      BagSlot[]
+  affiliateLinks AffiliateLink[]
+
+  @@map("gear_items")
+}
+
+model BagSlot {
+  id          String   @id @default(cuid())
+  playerId    String
+  slotName    String   // e.g., Driver, 3W, 4-PW, 50°, 54°, 58°, Putter, Ball, Shoes, Apparel
+  gearItemId  String
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  player   Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  gearItem GearItem @relation(fields: [gearItemId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, slotName])
+  @@map("bag_slots")
+}
+
+model Source {
+  id          String   @id @default(cuid())
+  playerId    String
+  url         String
+  title       String
+  dateChecked DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@map("sources")
+}
+
+model AffiliateLink {
+  id         String   @id @default(cuid())
+  gearItemId String
+  merchant   String
+  url        String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  gearItem GearItem @relation(fields: [gearItemId], references: [id], onDelete: Cascade)
+
+  @@map("affiliate_links")
+}
+
+model Update {
+  id        String   @id @default(cuid())
+  playerId  String
+  note      String
+  changedAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@map("updates")
+}
